@@ -15,6 +15,7 @@ import { parsePyproject } from './parser'
  * @returns The parsed pyproject data, with keys in camelCase by default.
  */
 export async function readPyproject(
+	// eslint-disable-next-line unicorn/prefer-options-parameter -- Public API: making the path part of an options object would break consumers.
 	pathOrDirectory?: string,
 	options?: PyprojectOptions & { camelCase?: true },
 ): Promise<PyprojectData>
@@ -23,6 +24,7 @@ export async function readPyproject(
 	options: PyprojectOptions & { camelCase: false },
 ): Promise<RawPyprojectData>
 export async function readPyproject(
+	// eslint-disable-next-line unicorn/prefer-options-parameter -- Public API: making the path part of an options object would break consumers.
 	pathOrDirectory?: string,
 	options: PyprojectOptions = {},
 ): Promise<PyprojectData | RawPyprojectData> {

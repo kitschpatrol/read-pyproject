@@ -1,14 +1,13 @@
 import { cspellConfig } from '@kitschpatrol/cspell-config'
 
 export default cspellConfig({
-	ignorePaths: ['test/**/*', '**/changelog.md'],
+	ignorePaths: ['test/**/*'],
 	words: [
 		'addopts',
 		'archs',
 		'autopep',
 		'bdist',
 		'bumpversion',
-		'chagent',
 		'cibuildwheel',
 		'dagster',
 		'docformatter',
