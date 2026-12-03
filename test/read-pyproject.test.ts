@@ -196,6 +196,12 @@ describe('license normalization', () => {
 		expect(correctSpdx('GPLv3')).toBe('GPL-3.0-or-later')
 	})
 
+	it('keeps every license in compound expressions with lowercase operators', () => {
+		// Before spdx-correct 4, these were reduced to a single license, such as "Apache-2.0"
+		expect(correctSpdx('MIT or Apache-2.0')).toBe('MIT or Apache-2.0')
+		expect(correctSpdx('MIT and BSD-3-Clause')).toBe('MIT and BSD-3-Clause')
+	})
+
 	it('throws for uncorrectable SPDX', () => {
 		expect(() => correctSpdx('NOT-A-REAL-LICENSE-XYZ')).toThrow(PyprojectError)
 	})
