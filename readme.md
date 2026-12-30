@@ -44,7 +44,7 @@ Note that this library currently only _reads_, it does not write changes back to
 
 ### Dependencies
 
-- [Node.js](https://nodejs.org/) 20.19.0 or newer (specifically `^20.19.0 || ^22.9.0 || ^24.0.0 || >=26.0.0`)
+- [Node.js](https://nodejs.org/) 22.12.0 or newer (specifically `^22.12.0 || ^24.0.0 || >=26.0.0`)
 
 <!-- /dependencies -->
 

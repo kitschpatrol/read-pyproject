@@ -11,6 +11,7 @@ export default cspellConfig({
 		'cibuildwheel',
 		'dagster',
 		'docformatter',
+		'domutils',
 		'filterwarnings',
 		'mccabe',
 		'noqa',
