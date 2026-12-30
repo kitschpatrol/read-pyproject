@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.5.0] - 2026-12-30
+
+### Changed
+
+- **Breaking:** Drop Node.js 20 support and raise the minimum supported Node.js 22 version from 22.9.0 to 22.12.0.
+
+### Documentation
+
+- Update the README's Node.js requirements to `^22.12.0 || ^24.0.0 || >=26.0.0`.
+
+### Maintenance
+
+- Update runtime dependencies to `lognow ^0.9.1` and `type-fest ^6.0.3`.
+- Align `@types/node` with Node.js 22.12 and switch TypeScript's built-in library definitions to ES2024.
+- Refresh pnpm, `@kitschpatrol/chagent`, `@kitschpatrol/shared-config`, and tsdown, and allow pnpm to install tsdown's skills.
+- Override `domutils` to `^4.1.0` for `htmlparser2` and `unified-engine` to `^12.0.1` for `remark-validate-links` to address advisories in development dependencies.
+- Move the ESLint 10 compatibility exception for `eslint-plugin-jsx-a11y` to a pnpm peer override, remove the obsolete Vitest peer exception, and refresh pnpm's release-age exemptions.
+- Update GitHub Actions for CI, repository metadata, dependency updates, and release notes.
+- Use `git merge-base --is-ancestor` to verify that release tags are on the default branch before publishing GitHub releases.
+
 ## [0.4.3] - 2026-12-02
 
 ### Fixed
@@ -179,3 +199,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.4.1]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.0...v0.4.1
 [0.4.2]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.1...v0.4.2
 [0.4.3]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.2...v0.4.3
+[0.5.0]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.3...v0.5.0
