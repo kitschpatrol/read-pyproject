@@ -217,12 +217,6 @@ Forcing the rather dynamic and extensible data structure found in `pyproject.tom
 
 [kitschpatrol](https://github.com/kitschpatrol)
 
-## Slop factor
-
-_High._
-
-An initial human-crafted specification was implemented by LLM. The output has been subject to only moderate post-facto human scrutiny.
-
 <!-- contributing -->
 
 ## Contributing
