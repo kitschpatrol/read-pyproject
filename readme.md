@@ -31,7 +31,7 @@ Highlights:
   The mess of `kebab-case`, `snake_case`, and `PascalCase` keys are converted to `camelCase` in the output by default, and some other fields (like `license` and `readme` values) are sensibly normalized.
 
 - **Flexibly strict**\
-  Control how unknown keys are handled with three modes: `'passthrough'` (default, keeps everything), `'strip'` (silently removes unknown keys), or `'error'` (throws on unknown keys).
+  Control how unknown keys are handled with three modes: `'passthrough'` (default, keeps them), `'strip'` (silently removes unknown keys), or `'error'` (throws on unknown keys and on values that don't match the schema).
 
 - **Broad tool coverage**\
   Typed schemas for 30+ common `[tool.*]` sections. Unrecognized tools pass through as `unknown` by default.
@@ -175,7 +175,7 @@ parsePyproject(tomlString, { unknownKeyPolicy: 'error' })
 
 #### `PyprojectError`
 
-Custom error class thrown for file read errors, TOML parse errors, and validation failures. Includes a `filePath` property for context.
+Custom error class thrown for file read errors, TOML parse errors, and validation failures (in `'error'` mode). Includes a `filePath` property for context.
 
 #### `setLogger(logger?)`
 
@@ -190,6 +190,8 @@ Inject a custom logger. Accepts a [LogLayer](https://github.com/theogravity/logl
 - `project.readme` is normalized to a string when the readme is file-based (`"README.md"` stays as-is, `{ file: "README.md", content-type: "..." }` collapses to `"README.md"`). Inline-text readmes (`{ text: "...", content-type: "..." }`) are kept as a `{ text, contentType? }` object.
 
 - `project.license` is normalized from an SPDX string (`"MIT"`) to `{ spdx }`, validated and corrected via [spdx-correct](https://github.com/jslicense/spdx-correct.js). Legacy table-form licenses (`{ file }` or `{ text }`) pass through as-is.
+
+- Values that don't match the schema, like `version = 1.0`, are left out of the output and logged as a warning, or throw in `'error'` mode. An entry without a required value, like a `[[tool.poetry.source]]` without a `url`, is left out as a whole.
 
 ### Supported `[tool.*]` sections
 

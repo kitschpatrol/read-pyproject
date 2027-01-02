@@ -3,14 +3,33 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
-import { parsePyproject, PyprojectError, readPyproject } from '../src'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { parsePyproject, PyprojectError, readPyproject, setLogger } from '../src'
 import { correctSpdx, normalizePep503Name } from '../src/normalize'
 import { createBuildSystemSchema } from '../src/schema/build-system'
 import { createProjectSchema } from '../src/schema/project'
 import { createPyprojectSchema } from '../src/schema/pyproject'
 
 const fixturesDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'fixtures')
+
+/** Collect warnings instead of logging them. */
+function collectWarnings(): string[] {
+	const warnings: string[] = []
+	const ignore = vi.fn<() => void>()
+	setLogger({
+		debug: ignore,
+		error: ignore,
+		info: ignore,
+		warn(message: string) {
+			warnings.push(message)
+		},
+	})
+	return warnings
+}
+
+afterEach(() => {
+	setLogger()
+})
 
 // ---------------------------------------------------------------------------
 // File reading
@@ -435,6 +454,103 @@ describe('unknownKeyPolicy modes', () => {
 })
 
 // ---------------------------------------------------------------------------
+// Values that don't match the schema
+// ---------------------------------------------------------------------------
+
+describe('values that do not match the schema', () => {
+	it.each(['passthrough', 'strip'] as const)(
+		'leaves them out and keeps the rest in %s mode',
+		(unknownKeyPolicy) => {
+			const warnings = collectWarnings()
+			const result = parsePyproject(
+				`
+[project]
+name = "test"
+version = 1.0
+keywords = [1, "a", 2, 3, "b"]
+
+[tool.poetry]
+authors = ["Ada <ada@example.com>"]
+scripts = { tides = "tides:main", legacy = { reference = "bin/legacy", type = "file" } }
+
+[tool.pytest.ini_options]
+filterwarnings = "error"
+testpaths = ["test"]
+`,
+				{ unknownKeyPolicy },
+			)
+
+			expect(result).toEqual({
+				project: { keywords: ['a', 'b'], name: 'test', rawName: 'test' },
+				tool: {
+					poetry: {
+						authors: ['Ada <ada@example.com>'],
+						scripts: { tides: 'tides:main' },
+					},
+					pytest: { iniOptions: { testpaths: ['test'] } },
+				},
+			})
+			expect(warnings).toHaveLength(1)
+			for (const name of [
+				'project.version',
+				'project.keywords.0',
+				'project.keywords.2',
+				'project.keywords.3',
+				'tool.poetry.scripts.legacy',
+				'tool.pytest.ini_options.filterwarnings',
+			]) {
+				expect(warnings[0]).toContain(`- ${name}: Invalid input`)
+			}
+		},
+	)
+
+	it('leaves out objects without a required value', () => {
+		const warnings = collectWarnings()
+		const result = parsePyproject(`
+[[tool.poetry.source]]
+priority = "primary"
+
+[[tool.poetry.source]]
+name = "one"
+url = "https://example.com/one"
+
+[[tool.poetry.source]]
+name = 2
+url = 2
+
+[[tool.poetry.source]]
+name = "three"
+url = "https://example.com/three"
+`)
+
+		expect(result.tool?.poetry?.source).toEqual([
+			{ name: 'one', url: 'https://example.com/one' },
+			{ name: 'three', url: 'https://example.com/three' },
+		])
+		expect(warnings).toHaveLength(1)
+		expect(warnings[0]).toContain('tool.poetry.source.0.url: Invalid input')
+	})
+
+	it('handles many of them quickly', () => {
+		collectWarnings()
+		const keywords = Array.from({ length: 20_000 }, (_, index) => index)
+		const result = parsePyproject(`[project]\nname = "test"\nkeywords = [${keywords.join(',')}]`)
+
+		expect(result.project).toMatchObject({ keywords: [], name: 'test' })
+	})
+
+	it('rejects them in error mode', () => {
+		const warnings = collectWarnings()
+		expect(() =>
+			parsePyproject('[tool.pytest.ini_options]\nfilterwarnings = "error"', {
+				unknownKeyPolicy: 'error',
+			}),
+		).toThrow('tool.pytest.ini_options.filterwarnings: Invalid input')
+		expect(warnings).toEqual([])
+	})
+})
+
+// ---------------------------------------------------------------------------
 // Unknown tool passthrough
 // ---------------------------------------------------------------------------
 
@@ -462,6 +578,7 @@ describe('unknown tool passthrough', () => {
 
 describe('real-world fixtures', () => {
 	it('parses all fixture files without throwing (non-strict)', { timeout: 60_000 }, async () => {
+		const warnings = collectWarnings()
 		const files = await fs.readdir(fixturesDirectory)
 		const tomlFiles = files.filter((f) => f.endsWith('.toml'))
 		expect(tomlFiles.length).toBeGreaterThan(300)
@@ -481,6 +598,7 @@ describe('real-world fixtures', () => {
 			}),
 		)
 
+		expect(warnings).toEqual([])
 		if (errors.length === 0) {
 			return
 		}

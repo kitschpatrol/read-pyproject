@@ -1,7 +1,9 @@
+import type { z } from 'zod'
 import { parse } from 'smol-toml'
 import type { PyprojectData, PyprojectOptions, RawPyprojectData } from './types'
 import { deepCamelCaseKeys } from './camel-case'
 import { PyprojectError } from './error'
+import { log } from './log'
 import { createPyprojectSchema } from './schema/pyproject'
 
 /**
@@ -26,7 +28,7 @@ export function parsePyproject(
 ): PyprojectData | RawPyprojectData {
 	const { camelCase: camelCaseKeys = true, unknownKeyPolicy = 'passthrough' } = options
 
-	let parsed: Record<string, unknown>
+	let parsed: unknown
 	try {
 		parsed = parse(content)
 	} catch (error) {
@@ -41,6 +43,17 @@ export function parsePyproject(
 	let result: ReturnType<typeof schema.safeParse>
 	try {
 		result = schema.safeParse(parsed)
+
+		// Tools accept more than the schemas describe, so one value must not cost the whole file
+		if (unknownKeyPolicy !== 'error' && !result.success) {
+			log.warn(
+				`Left out parts of pyproject.toml because of values that don't match the schema:\n${formatIssues(result.error.issues)}`,
+			)
+			while (parsed !== undefined && !result.success) {
+				parsed = omitInvalidValues(parsed, result.error.issues)
+				result = schema.safeParse(parsed)
+			}
+		}
 	} catch (error) {
 		if (error instanceof PyprojectError) {
 			throw error
@@ -55,13 +68,44 @@ export function parsePyproject(
 	}
 
 	if (!result.success) {
-		const issues = result.error.issues
-			.map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
-			.join('\n')
-		throw new PyprojectError(`Validation failed:\n${issues}`, {
+		throw new PyprojectError(`Validation failed:\n${formatIssues(result.error.issues)}`, {
 			cause: result.error,
 		})
 	}
 
 	return camelCaseKeys ? (deepCamelCaseKeys(result.data) as PyprojectData) : result.data
+}
+
+function formatIssues(issues: z.core.$ZodIssue[]): string {
+	return issues.map(({ message, path }) => `  - ${path.join('.')}: ${message}`).join('\n')
+}
+
+/**
+ * Copy a value without the parts that don't match the schema. Returns undefined
+ * if the value itself doesn't match or lacks something required.
+ */
+function omitInvalidValues(value: unknown, issues: z.core.$ZodIssue[], depth = 0): unknown {
+	if (issues.some(({ path }) => path.length === depth)) {
+		return undefined
+	}
+
+	const entries = new Map(Object.entries(value as Record<string, unknown>))
+	const issuesByKey = Map.groupBy(issues, ({ path }) => String(path[depth]))
+
+	for (const [key, keyIssues] of issuesByKey) {
+		if (!entries.has(key)) {
+			return undefined
+		}
+
+		const rest = omitInvalidValues(entries.get(key), keyIssues, depth + 1)
+		if (rest === undefined) {
+			entries.delete(key)
+		} else {
+			entries.set(key, rest)
+		}
+	}
+
+	return Array.isArray(value)
+		? Array.from(entries, ([, item]) => item)
+		: Object.fromEntries(entries)
 }

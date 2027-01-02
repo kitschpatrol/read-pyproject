@@ -10,6 +10,9 @@ import type { createPyprojectSchema } from './schema/pyproject'
  * - `'passthrough'` — unknown keys are kept as-is (default)
  * - `'strip'` — unknown keys are silently removed
  * - `'error'` — unknown keys cause a validation error
+ *
+ * Values that don't match the schema also cause a validation error in `'error'`
+ * mode. In the other modes they are left out and logged as a warning.
  */
 export type UnknownKeyPolicy = 'error' | 'passthrough' | 'strip'
 
