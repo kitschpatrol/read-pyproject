@@ -46,7 +46,9 @@
 		"lognow": "^0.9.1",
 		"smol-toml": "^1.9.1",
 		"spdx-correct": "^4.0.0",
+		"spdx-exceptions": "^2.5.0",
 		"spdx-expression-validate": "^2.0.0",
+		"spdx-license-ids": "^3.0.24",
 		"type-fest": "^6.0.3",
 		"zod": "^4.6.7"
 	},

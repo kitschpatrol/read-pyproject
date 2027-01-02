@@ -1,6 +1,13 @@
 import spdxCorrect from 'spdx-correct'
+import exceptionIds from 'spdx-exceptions/index.json' with { type: 'json' }
 import spdxValidate from 'spdx-expression-validate'
+import deprecatedLicenseIds from 'spdx-license-ids/deprecated.json' with { type: 'json' }
+import licenseIds from 'spdx-license-ids/index.json' with { type: 'json' }
 import { PyprojectError } from './error'
+
+const spdxIds = new Map(
+	[...licenseIds, ...deprecatedLicenseIds, ...exceptionIds].map((id) => [id.toLowerCase(), id]),
+)
 
 /** Words in license names that don't tell one license from another. */
 const genericWords = new Set(['licence', 'license', 'public', 'software', 'the', 'v', 'version'])
@@ -37,14 +44,21 @@ export type NormalizedLicense =
  * Validate and optionally correct an SPDX expression.
  */
 export function correctSpdx(expression: string): string {
-	if (spdxValidate(expression)) {
-		return expression
+	const withUsualCase = expression.replaceAll(
+		/[\w\-.]+/gv,
+		(word) => spdxIds.get(word.toLowerCase()) ?? word,
+	)
+	if (spdxValidate(withUsualCase)) {
+		return withUsualCase
 	}
 
-	// A correction can be a guess from a few letters, like "MIT" for "Limited"
-	const corrected = spdxCorrect(expression)
-	if (corrected !== null && coversText(corrected, expression)) {
-		return corrected
+	// "mit OR Apache 2" can only be corrected with the usual case, "libpng 2.0" only without it
+	for (const text of [expression, withUsualCase]) {
+		// A correction can be a guess from a few letters, like "MIT" for "Limited"
+		const corrected = spdxCorrect(text)
+		if (corrected !== null && coversText(corrected, text)) {
+			return corrected
+		}
 	}
 
 	throw new PyprojectError(`Invalid SPDX license expression: "${expression}"`)

@@ -200,9 +200,15 @@ importers:
       spdx-correct:
         specifier: ^4.0.0
         version: 4.0.0
+      spdx-exceptions:
+        specifier: ^2.5.0
+        version: 2.5.0
       spdx-expression-validate:
         specifier: ^2.0.0
         version: 2.0.0
+      spdx-license-ids:
+        specifier: ^3.0.24
+        version: 3.0.24
       type-fest:
         specifier: ^6.0.3
         version: 6.0.3

@@ -211,6 +211,18 @@ describe('license normalization', () => {
 		expect(correctSpdx('GPL-3.0')).toBe('GPL-3.0')
 	})
 
+	it.each([
+		['lgpl-2.1-or-later', 'LGPL-2.1-or-later'],
+		['LGPL-2.1-OR-later', 'LGPL-2.1-or-later'],
+		['mit OR apache-2.0', 'MIT OR Apache-2.0'],
+		['(gpl-2.0+ and mit) or agpl-3.0-only', '(GPL-2.0+ and MIT) or AGPL-3.0-only'],
+		['APACHE-2.0 WITH LLVM-EXCEPTION', 'Apache-2.0 WITH LLVM-exception'],
+		['mit AND LicenseRef-mit-like', 'MIT AND LicenseRef-mit-like'],
+		['mit OR Apache 2', 'MIT OR Apache-2.0'],
+	])('reads the ids in %j in any case', (expression, expected) => {
+		expect(correctSpdx(expression)).toBe(expected)
+	})
+
 	it('corrects misspelled SPDX with spdx-correct', () => {
 		expect(correctSpdx('GPLv3')).toBe('GPL-3.0-or-later')
 	})
