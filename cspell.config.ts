@@ -13,6 +13,7 @@ export default cspellConfig({
 		'docformatter',
 		'domutils',
 		'filterwarnings',
+		'licence',
 		'mccabe',
 		'noqa',
 		'norecursedirs',

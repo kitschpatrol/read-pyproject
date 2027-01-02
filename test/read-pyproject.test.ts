@@ -216,6 +216,57 @@ describe('license normalization', () => {
 	})
 
 	it.each([
+		['MIT License', 'MIT'],
+		['The MIT Licence', 'MIT'],
+		['Apache License, Version 2.0', 'Apache-2.0'],
+		['3-Clause BSD', 'BSD-3-Clause'],
+		['GPL v2 or later', 'GPL-2.0-or-later'],
+		['GPLv3 (or later)', 'GPL-3.0-or-later'],
+		['GPL2+', 'GPL-2.0-or-later'],
+		['GNU AGPLv3', 'AGPL-3.0-or-later'],
+		['GNU/LGPLv3', 'LGPL-3.0-or-later'],
+		['mit or isc', 'MIT OR ISC'],
+		['libpng 2.0', 'libpng-2.0'],
+		['Boost Software License 1.0', 'BSL-1.0'],
+		['Eclipse Public License 1.0', 'EPL-1.0'],
+		['GNU Affero General Public License v3', 'AGPL-3.0-or-later'],
+		['GNU General Public License v3', 'GPL-3.0-or-later'],
+		['GNU Lesser General Public License v2.1', 'LGPL-2.1-only'],
+		['Mozilla Public License 2.0', 'MPL-2.0'],
+		['New BSD License', 'BSD-3-Clause'],
+		['Simplified BSD License', 'BSD-2-Clause'],
+	])('corrects %j', (text, expected) => {
+		expect(correctSpdx(text)).toBe(expected)
+	})
+
+	it.each([
+		'UNLICENSED',
+		'Limited license',
+		'Simplified License',
+		'MIT OR Proprietary',
+		'MIT License with additional restrictions',
+		'BSD License, GNU General Public License',
+		'LGPLv3, GNU General Public License v3',
+		'BSD/GNU',
+		'BSD License 2.0',
+		'GPLv3 only',
+		'GPL-2+',
+		'GNU GPL v2 or later',
+		'GNU Library General Public License v2',
+		'GNU 2.1 LGPL',
+		'Eclipse Public License 2.0',
+		'CDDL 1.0.1',
+		// Business Source License, not the Boost Software License (BSL-1.0)
+		'BSL-1.1',
+		// "Similar to MIT"
+		'MIT 類似',
+		// A full-width digit, as typed on a Japanese keyboard
+		'GPL２',
+	])('does not guess a license from parts of %j', (text) => {
+		expect(() => correctSpdx(text)).toThrow(PyprojectError)
+	})
+
+	it.each([
 		['Proprietary', { text: 'Proprietary' }],
 		['', undefined],
 		[' ', undefined],
