@@ -215,6 +215,24 @@ describe('license normalization', () => {
 		expect(correctSpdx('GPLv3')).toBe('GPL-3.0-or-later')
 	})
 
+	it.each([
+		['Proprietary', { text: 'Proprietary' }],
+		['', undefined],
+		[' ', undefined],
+	])('keeps the rest of a project with the license %j', (license, expected) => {
+		const content = `[project]\nname = "test"\nlicense = ${JSON.stringify(license)}`
+
+		for (const unknownKeyPolicy of ['passthrough', 'strip'] as const) {
+			expect(parsePyproject(content, { unknownKeyPolicy }).project).toEqual({
+				license: expected,
+				name: 'test',
+				rawName: 'test',
+			})
+		}
+
+		expect(() => parsePyproject(content, { unknownKeyPolicy: 'error' })).toThrow(PyprojectError)
+	})
+
 	it('keeps every license in compound expressions with lowercase operators', () => {
 		// Before spdx-correct 4, these were reduced to a single license, such as "Apache-2.0"
 		expect(correctSpdx('MIT or Apache-2.0')).toBe('MIT or Apache-2.0')

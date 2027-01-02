@@ -30,13 +30,22 @@ function transformReadme(
 
 function transformLicense(
 	raw: string | undefined | { file?: string; text?: string },
+	unknownKeyPolicy: UnknownKeyPolicy,
 ): NormalizedLicense | undefined {
 	if (raw === undefined) {
 		return undefined
 	}
 
 	if (typeof raw === 'string') {
-		return { spdx: correctSpdx(raw) }
+		try {
+			return { spdx: correctSpdx(raw) }
+		} catch (error) {
+			if (unknownKeyPolicy === 'error') {
+				throw error
+			}
+
+			return raw.trim() === '' ? undefined : { text: raw }
+		}
 	}
 
 	if (raw.file !== undefined) {
@@ -114,7 +123,7 @@ export function createProjectSchema(unknownKeyPolicy: UnknownKeyPolicy) {
 				: base.loose()
 	return object.transform(({ license, name, readme, ...rest }) => ({
 		...rest,
-		license: transformLicense(license),
+		license: transformLicense(license, unknownKeyPolicy),
 		name: name === undefined || name === '' ? undefined : normalizePep503Name(name),
 		rawName: name,
 		readme: transformReadme(readme),
