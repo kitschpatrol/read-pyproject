@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschpatrol/chagent).
 
+## [0.5.1] - 2027-01-01
+
+### Fixed
+
+- Keep valid metadata in `'passthrough'` and `'strip'` modes by omitting invalid values and entries missing required fields. Log a single warning listing the affected paths. `'error'` mode still throws `PyprojectError`.
+- Preserve unrecognized `project.license` strings such as `Proprietary` as `{ text }` and treat blank strings as `undefined` in `'passthrough'` and `'strip'` modes. `'error'` mode still rejects them.
+- Accept SPDX corrections only when they account for the full license text, preventing `MIT OR Proprietary` from becoming `MIT` and `Eclipse Public License 2.0` from becoming `EPL-1.0`.
+- Recognize SPDX license and exception identifiers in any case and normalize them to their standard capitalization, including deprecated license identifiers and those in compound expressions.
+
+### Documentation
+
+- Clarify how `unknownKeyPolicy` affects validation warnings and errors in the README and API documentation, and add README examples of omitted values and unrecognized license text.
+- Remove the README's “Slop factor” section about the initial LLM implementation and human review.
+
+### Maintenance
+
+- Declare `spdx-exceptions ^2.5.0` and `spdx-license-ids ^3.0.24` as direct runtime dependencies.
+- Add regression tests for schema validation and license normalization, and check that all 357 real-world fixtures parse without warnings in the default mode.
+- Extend the MIT license copyright notice through 2027.
+
 ## [0.5.0] - 2026-12-30
 
 ### Changed
@@ -200,3 +220,4 @@ Entries are drafted with LLM assistance via [Chagent](https://github.com/kitschp
 [0.4.2]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.1...v0.4.2
 [0.4.3]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.2...v0.4.3
 [0.5.0]: https://github.com/kitschpatrol/read-pyproject/compare/v0.4.3...v0.5.0
+[0.5.1]: https://github.com/kitschpatrol/read-pyproject/compare/v0.5.0...v0.5.1
